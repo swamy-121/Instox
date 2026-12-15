@@ -50,10 +50,11 @@ jobs:
               'compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_17',
               'compileOptions {\n        isCoreLibraryDesugaringEnabled = true\n        sourceCompatibility = JavaVersion.VERSION_17',
           )
-          s = s.replace(
-              'dependencies {',
-              'dependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")',
-          )
+          dep = '    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")\n'
+          if 'dependencies {' in s:
+              s = s.replace('dependencies {', 'dependencies {\n' + dep)
+          else:
+              s += '\ndependencies {\n' + dep + '}\n'
           open(p, 'w').write(s)
           PY
           flutter pub get
