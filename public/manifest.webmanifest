@@ -1,16 +1,14 @@
 {
-  "name": "inStox",
-  "short_name": "inStox",
-  "description": "Trading ideas, screeners, and market notes from Instox.",
-  "start_url": "/",
+  "name": "INSTOX — Market Intelligence",
+  "short_name": "INSTOX",
+  "description": "Indian stock market analytics, screening and research tools.",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#F6F8F7",
-  "theme_color": "#07864B",
-  "lang": "en-IN",
+  "background_color": "#F6F8FA",
+  "theme_color": "#087D43",
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
   ]
 }
