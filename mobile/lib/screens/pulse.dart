@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -19,6 +21,8 @@ class _PulseScreenState extends State<PulseScreen> {
   bool _loading = true;
   String? _error;
   String _filter = "ALL";
+  String _mode = "FIXTURE";
+  Timer? _timer;
 
   @override
   void initState() {
@@ -29,22 +33,33 @@ class _PulseScreenState extends State<PulseScreen> {
     } else {
       _load();
     }
+    _timer = Timer.periodic(const Duration(seconds: 45), (_) => _load(silent: true));
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
-      final rows = await Api.i.signals();
+      final page = await Api.i.signals();
       if (!mounted) return;
       setState(() {
-        _rows = rows;
+        _rows = page.rows;
+        _mode = page.mode;
         _loading = false;
+        _error = null;
       });
     } on ApiError catch (e) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _error = e.message;
         _loading = false;
@@ -68,14 +83,14 @@ class _PulseScreenState extends State<PulseScreen> {
             children: [
               Text("Pulse", style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(width: 8),
-              const Pill("Rule-based", color: Inx.blue),
+              Pill(_mode == "LIVE" ? "Live · NSE" : "Fallback", color: _mode == "LIVE" ? Inx.green : Inx.muted),
               const Spacer(),
               if (asOf != null) Text("Scanned ${shortDate(asOf)}", style: const TextStyle(fontSize: 11, color: Inx.muted)),
             ],
           ),
           const SizedBox(height: 4),
           Text(
-            "Scanner on closed daily candles. Rules use EMA 20/50, RSI 14 and the previous-session CPR.",
+            "Rule-based scanner on closed daily candles with live NSE quotes. Rules use EMA 20/50, RSI 14 and the previous-session CPR.",
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 14),
