@@ -23,18 +23,28 @@ class _AlertsScreenState extends State<AlertsScreen> {
   List<PriceAlert> _alerts = const [];
   bool _loading = true;
   String? _error;
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _timer = Timer.periodic(const Duration(seconds: 20), (_) => _load(silent: true));
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final results = await Future.wait([Api.i.notifications(), Api.i.alerts()]);
       if (!mounted) return;
@@ -44,10 +54,11 @@ class _AlertsScreenState extends State<AlertsScreen> {
         _unread = page.unread;
         _alerts = results[1] as List<PriceAlert>;
         _loading = false;
+        _error = null;
       });
       widget.onUnreadChanged();
     } on ApiError catch (e) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _error = e.message;
         _loading = false;
@@ -239,55 +250,105 @@ class _AlertsScreenState extends State<AlertsScreen> {
       return const EmptyState(
         icon: Icons.add_alert_outlined,
         title: "No price alerts",
-        body: "Add an alert on a contract. The phone checks it in the background and tells you when the price crosses your level.",
+        body: "Add an alert on a contract. It fires once when the live price crosses your level, then closes automatically.",
       );
     }
+    final hit = _alerts.where((a) => a.triggered).length;
+    final watching = _alerts.where((a) => a.watching).length;
     return Column(
-      children: _alerts.map((a) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: InxCard(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text(
+            "$watching watching · $hit hit and closed. Alerts use live NSE prices. Turn a closed alert back on to re-arm it.",
+            style: const TextStyle(fontSize: 11.5, color: Inx.muted, height: 1.4),
+          ),
+        ),
+        ..._alerts.map((a) {
+          final tone = a.triggered ? Inx.amber : a.enabled ? Inx.green : Inx.muted;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: InxCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          Text(a.symbol, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                          const SizedBox(width: 6),
-                          Pill(a.condition == "above" ? "Above" : "Below", color: a.condition == "above" ? Inx.green : Inx.red),
-                        ],
+                      Flexible(child: Text(a.symbol, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5), overflow: TextOverflow.ellipsis)),
+                      const SizedBox(width: 6),
+                      Pill(a.condition == "above" ? "Above" : "Below", color: a.condition == "above" ? Inx.green : Inx.red),
+                      const Spacer(),
+                      Pill(a.statusLabel, color: tone),
+                      const SizedBox(width: 4),
+                      SizedBox(
+                        height: 30,
+                        child: Switch(
+                          value: a.watching,
+                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          activeThumbColor: Inx.green,
+                          onChanged: (v) async {
+                            try {
+                              await Api.i.setAlertEnabled(a.id, v);
+                              if (!mounted) return;
+                              if (v && a.triggered) toast(context, "${a.symbol} alert re-armed.");
+                              await _load();
+                            } on ApiError catch (e) {
+                              if (!mounted) return;
+                              toast(context, e.message);
+                            }
+                          },
+                        ),
                       ),
-                      const SizedBox(height: 3),
-                      Text("${a.instrumentId} · target ${money(a.price)}${a.ltp == null ? "" : " · now ${money(a.ltp)}"}", style: const TextStyle(fontSize: 11.5, color: Inx.muted)),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => _deleteAlert(a),
+                        icon: const Icon(Icons.delete_outline_rounded, size: 19, color: Inx.muted),
+                        tooltip: "Delete alert",
+                      ),
                     ],
                   ),
-                ),
-                Switch(
-                  value: a.enabled,
-                  activeThumbColor: Inx.green,
-                  onChanged: (v) async {
-                    try {
-                      await Api.i.setAlertEnabled(a.id, v);
-                      await _load();
-                    } on ApiError catch (e) {
-                      if (!mounted) return;
-                      toast(context, e.message);
-                    }
-                  },
-                ),
-                IconButton(
-                  onPressed: () => _deleteAlert(a),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 20, color: Inx.muted),
-                  tooltip: "Delete alert",
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "Alert when price goes ${a.condition} ${money(a.price)}",
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              a.ltp == null
+                                  ? "Waiting for quote"
+                                  : "Now ${money(a.ltp)}${a.changePct == null ? "" : " · ${a.changePct! >= 0 ? "+" : ""}${a.changePct!.toStringAsFixed(2)}%"}",
+                              style: mono(12, color: a.ltp == null ? Inx.muted : (a.ltp! >= a.price) == (a.condition == "above") ? Inx.green : Inx.muted, weight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (a.triggered) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(color: Inx.amber.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
+                      child: Text(
+                        "Hit ${a.triggeredPrice == null ? "" : money(a.triggeredPrice!)}${a.triggeredAt == null ? "" : " · ${timeAgo(a.triggeredAt!)}"}. Closed after hitting. Turn on to re-arm.",
+                        style: const TextStyle(fontSize: 11, color: Inx.muted, height: 1.35),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
-        );
-      }).toList(),
+          );
+        }),
+      ],
     );
   }
 }
