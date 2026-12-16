@@ -413,6 +413,9 @@ class PriceAlert {
   final double price;
   final bool enabled;
   final double? ltp;
+  final double? changePct;
+  final String? triggeredAt;
+  final double? triggeredPrice;
 
   PriceAlert({
     required this.id,
@@ -422,7 +425,14 @@ class PriceAlert {
     required this.price,
     required this.enabled,
     this.ltp,
+    this.changePct,
+    this.triggeredAt,
+    this.triggeredPrice,
   });
+
+  bool get triggered => triggeredAt != null;
+  bool get watching => enabled && !triggered;
+  String get statusLabel => triggered ? "Hit · closed" : enabled ? "Watching" : "Paused";
 
   factory PriceAlert.fromJson(Map<String, dynamic> j) => PriceAlert(
         id: j["id"] as String,
@@ -432,5 +442,45 @@ class PriceAlert {
         price: (j["price"] as num?)?.toDouble() ?? 0,
         enabled: j["enabled"] != false,
         ltp: (j["ltp"] as num?)?.toDouble(),
+        changePct: (j["changePct"] as num?)?.toDouble(),
+        triggeredAt: j["triggeredAt"] as String?,
+        triggeredPrice: (j["triggeredPrice"] as num?)?.toDouble(),
+      );
+}
+
+class MarketOverview {
+  final List<IndexQuote> indices;
+  final String mode;
+  final String status;
+  final String asOf;
+
+  MarketOverview({required this.indices, required this.mode, required this.status, required this.asOf});
+
+  bool get live => mode == "LIVE";
+
+  factory MarketOverview.fromJson(Map<String, dynamic> j) => MarketOverview(
+        indices: ((j["indices"] as List?) ?? const [])
+            .map((e) => IndexQuote.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        mode: j["mode"] as String? ?? "FIXTURE",
+        status: j["status"] as String? ?? "",
+        asOf: j["asOf"] as String? ?? "",
+      );
+}
+
+
+class SignalsPage {
+  final List<PulseRow> rows;
+  final String mode;
+
+  SignalsPage({required this.rows, required this.mode});
+
+  bool get live => mode == "LIVE";
+
+  factory SignalsPage.fromJson(Map<String, dynamic> j) => SignalsPage(
+        rows: ((j["rows"] as List?) ?? const [])
+            .map((e) => PulseRow.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        mode: j["mode"] as String? ?? "FIXTURE",
       );
 }
