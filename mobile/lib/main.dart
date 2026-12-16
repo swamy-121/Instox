@@ -110,7 +110,7 @@ class _Logo extends StatelessWidget {
           height: 38,
           decoration: BoxDecoration(color: Inx.green, borderRadius: BorderRadius.circular(11)),
           alignment: Alignment.center,
-          child: const Text("I", style: TextStyle(color: Color(0xFF04150C), fontWeight: FontWeight.w900, fontSize: 20)),
+          child: const Text("I", style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 20)),
         ),
         const SizedBox(width: 10),
         const Text("INSTOX", style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 0.5)),

@@ -90,7 +90,7 @@ jobs:
           open(m, 'w').write(x)
           PY
           flutter pub get
-          flutter build apk --release --build-name=1.0.1 --build-number=2
+          flutter build apk --release --build-name=1.0.2 --build-number=3
 
       - name: Attach the APK to the apk-v1 release
         env:

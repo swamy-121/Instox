@@ -12,6 +12,7 @@ import 'alerts.dart';
 import 'home.dart';
 import 'idea_detail.dart';
 import 'profile.dart';
+import 'pulse.dart';
 import 'research.dart';
 
 class Shell extends StatefulWidget {
@@ -62,7 +63,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         await prefs.setString("instox.installId", installId);
       }
       final platform = kIsWeb ? "web" : defaultTargetPlatform.name;
-      await Api.i.registerDevice(installId: installId, platform: platform, appVersion: "1.0.0");
+      await Api.i.registerDevice(installId: installId, platform: platform, appVersion: "1.0.2");
     } catch (_) {
       // A failed registration must not stop sign-in.
     }
@@ -103,7 +104,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomeScreen(me: widget.me, unread: _unread, onOpenResearch: () => setState(() => _index = 1), onOpenTip: _openTip),
+      HomeScreen(
+        me: widget.me,
+        unread: _unread,
+        onOpenPulse: () => setState(() => _index = 1),
+        onOpenResearch: () => setState(() => _index = 2),
+        onOpenTip: _openTip,
+      ),
+      const PulseScreen(),
       ResearchScreen(onOpenTip: _openTip),
       AlertsScreen(onOpenTip: _openTipById, onUnreadChanged: _refreshUnread),
       ProfileScreen(me: widget.me, onSignOut: widget.onSignOut),
@@ -119,16 +127,17 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           currentIndex: _index,
           onTap: (i) {
             setState(() => _index = i);
-            if (i == 2) _refreshUnread();
+            if (i == 3) _refreshUnread();
           },
           items: [
             const BottomNavigationBarItem(icon: Icon(Icons.insights_rounded, size: 21), label: "Home"),
+            const BottomNavigationBarItem(icon: Icon(Icons.radar_rounded, size: 21), label: "Pulse"),
             const BottomNavigationBarItem(icon: Icon(Icons.article_outlined, size: 21), label: "Research"),
             BottomNavigationBarItem(
               icon: Badge(
                 isLabelVisible: _unread > 0,
                 backgroundColor: Inx.amber,
-                textColor: const Color(0xFF1A1200),
+                textColor: Colors.white,
                 label: Text(_unread > 9 ? "9+" : "$_unread"),
                 child: const Icon(Icons.notifications_none_rounded, size: 21),
               ),
