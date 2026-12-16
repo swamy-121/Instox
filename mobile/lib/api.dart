@@ -140,16 +140,14 @@ class Api {
     }
   }
 
-  Future<List<IndexQuote>> overview() async {
+  Future<MarketOverview> overview() async {
     final data = await get("market/overview");
-    final rows = (data["indices"] as List?) ?? const [];
-    return rows.map((e) => IndexQuote.fromJson(e as Map<String, dynamic>)).toList();
+    return MarketOverview.fromJson(data);
   }
 
-  Future<List<PulseRow>> signals() async {
+  Future<SignalsPage> signals() async {
     final data = await get("signals");
-    final rows = (data["rows"] as List?) ?? const [];
-    return rows.map((e) => PulseRow.fromJson(e as Map<String, dynamic>)).toList();
+    return SignalsPage.fromJson(data);
   }
 
   Future<TipPage> tips({String view = "all", String status = "open", String q = "", int limit = 50}) async {
