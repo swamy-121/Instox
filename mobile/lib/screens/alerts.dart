@@ -104,7 +104,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
           ? FloatingActionButton.extended(
               onPressed: _newAlert,
               backgroundColor: Inx.green,
-              foregroundColor: const Color(0xFF04150C),
+              foregroundColor: Colors.white,
               icon: const Icon(Icons.add_alert_rounded, size: 20),
               label: const Text("New alert", style: TextStyle(fontWeight: FontWeight.w800)),
             )
@@ -457,7 +457,7 @@ class _NewAlertSheetState extends State<_NewAlertSheet> {
           const SizedBox(height: 14),
           FilledButton(
             onPressed: _busy ? null : _save,
-            child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF04150C))) : const Text("Save alert"),
+            child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text("Save alert"),
           ),
         ],
       ),
