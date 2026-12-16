@@ -296,22 +296,80 @@ class IndexQuote {
       );
 }
 
+class PulseRule {
+  final String label;
+  final String detail;
+  final bool passed;
+
+  PulseRule({required this.label, required this.detail, required this.passed});
+
+  factory PulseRule.fromJson(Map<String, dynamic> j) => PulseRule(
+        label: j["label"] as String? ?? "",
+        detail: j["detail"] as String? ?? "",
+        passed: j["passed"] == true,
+      );
+}
+
 class PulseRow {
+  final String id;
+  final String instrumentId;
   final String symbol;
   final String name;
+  final String sector;
   final String direction;
   final double ltp;
   final double changePct;
+  final double rsi14;
+  final double ema20;
+  final double ema50;
+  final double cprLower;
+  final double cprUpper;
+  final int score;
+  final List<PulseRule> rules;
+  final String? asOf;
+  final String strategyVersion;
 
-  PulseRow({required this.symbol, required this.name, required this.direction, required this.ltp, required this.changePct});
+  PulseRow({
+    this.id = "",
+    this.instrumentId = "",
+    required this.symbol,
+    required this.name,
+    this.sector = "",
+    required this.direction,
+    required this.ltp,
+    required this.changePct,
+    this.rsi14 = 0,
+    this.ema20 = 0,
+    this.ema50 = 0,
+    this.cprLower = 0,
+    this.cprUpper = 0,
+    this.score = 0,
+    this.rules = const [],
+    this.asOf,
+    this.strategyVersion = "pulse-v1.0",
+  });
 
   factory PulseRow.fromJson(Map<String, dynamic> j) => PulseRow(
+        id: j["id"] as String? ?? "",
+        instrumentId: j["instrumentId"] as String? ?? "",
         symbol: j["symbol"] as String? ?? "",
         name: j["name"] as String? ?? "",
+        sector: j["sector"] as String? ?? "",
         direction: j["direction"] as String? ?? "NO_SIGNAL",
         ltp: ((j["ltp"] ?? j["close"]) as num?)?.toDouble() ?? 0,
         changePct: (j["changePct"] as num?)?.toDouble() ?? 0,
+        rsi14: (j["rsi14"] as num?)?.toDouble() ?? 0,
+        ema20: (j["ema20"] as num?)?.toDouble() ?? 0,
+        ema50: (j["ema50"] as num?)?.toDouble() ?? 0,
+        cprLower: (j["cprLower"] as num?)?.toDouble() ?? 0,
+        cprUpper: (j["cprUpper"] as num?)?.toDouble() ?? 0,
+        score: (j["score"] as num?)?.toInt() ?? 0,
+        rules: (j["rules"] as List?)?.map((e) => PulseRule.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
+        asOf: j["asOf"] as String?,
+        strategyVersion: j["strategyVersion"] as String? ?? "pulse-v1.0",
       );
+
+  int get passedCount => rules.where((r) => r.passed).length;
 }
 
 class Performance {
