@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -20,6 +22,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   List<IndexQuote> _indices = const [];
   List<PulseRow> _pulse = const [];
+  String _mode = "FIXTURE";
+  String _status = "";
+  Timer? _timer;
   List<Tip> _tips = const [];
   Performance? _perf;
   int _open = 0;
@@ -30,13 +35,22 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _load();
+    _timer = Timer.periodic(const Duration(seconds: 45), (_) => _load(silent: true));
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final results = await Future.wait([
         Api.i.overview(),
@@ -44,17 +58,22 @@ class _HomeScreenState extends State<HomeScreen> {
         Api.i.tips(limit: 3),
       ]);
       if (!mounted) return;
+      final overview = results[0] as MarketOverview;
+      final signals = results[1] as SignalsPage;
       setState(() {
-        _indices = results[0] as List<IndexQuote>;
-        _pulse = results[1] as List<PulseRow>;
+        _indices = overview.indices;
+        _mode = overview.mode;
+        _status = overview.status;
+        _pulse = signals.rows;
         final page = results[2] as TipPage;
         _tips = page.tips;
         _perf = page.performance;
         _open = page.open;
         _loading = false;
+        _error = null;
       });
     } on ApiError catch (e) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _error = e.message;
         _loading = false;
@@ -95,7 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Pill(widget.me.premium ? "PREMIUM" : "FREE", color: widget.me.premium ? Inx.gold : Inx.muted, solid: widget.me.premium),
                     const Spacer(),
-                    Text("Fixture data", style: TextStyle(fontSize: 10.5, color: Inx.muted.withValues(alpha: 0.9), fontWeight: FontWeight.w600)),
+                    Pill(_mode == "LIVE" ? "Live · NSE" : "Fixture fallback", color: _mode == "LIVE" ? Inx.green : Inx.muted),
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -122,7 +141,7 @@ class _HomeScreenState extends State<HomeScreen> {
           if (_loading) const Loading(),
           if (_error != null) ErrorState(message: _error!, onRetry: _load),
           if (!_loading && _error == null) ...[
-            const SectionTitle("Market now", hint: "Closed daily candles · not live"),
+            SectionTitle("Market now", hint: "${_status.isEmpty ? "Market" : _status} · ${_mode == "LIVE" ? "live NSE prices" : "fallback prices"}"),
             SizedBox(
               height: 84,
               child: ListView.separated(
