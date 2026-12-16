@@ -73,7 +73,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       initialTime: TimeOfDay(hour: start ? _quietStart : _quietEnd, minute: 0),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          timePickerTheme: const TimePickerThemeData(backgroundColor: Inx.surface2),
+          timePickerTheme: const TimePickerThemeData(backgroundColor: Inx.surface),
         ),
         child: child!,
       ),
