@@ -45,10 +45,10 @@ class Pill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[Icon(icon, size: 11, color: solid ? const Color(0xFF04150C) : color), const SizedBox(width: 4)],
+          if (icon != null) ...[Icon(icon, size: 11, color: solid ? Colors.white : color), const SizedBox(width: 4)],
           Text(
             label,
-            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.2, color: solid ? const Color(0xFF04150C) : color),
+            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.2, color: solid ? Colors.white : color),
           ),
         ],
       ),
@@ -113,30 +113,69 @@ class LevelGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (tip.locked) return const LockedLevels();
-    final cells = <(String, String, Color)>[
-      ("Entry zone", "${money(tip.entryMin)} – ${money(tip.entryMax)}", Inx.text),
-      ("Stop", money(tip.sl), Inx.red),
-      for (var i = 0; i < tip.targets.length; i++) ("Target ${i + 1}", money(tip.targets[i]), Inx.green),
-      if (tip.ltp != null) ("Now", money(tip.ltp), Inx.text),
-    ];
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: cells.map((c) {
-        return Container(
-          width: (MediaQuery.sizeOf(context).width - 32 - 8) / 2 > 260 ? 200 : (MediaQuery.sizeOf(context).width - 32 - 8) / 2,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(color: Inx.surface2, borderRadius: BorderRadius.circular(12), border: Border.all(color: Inx.line)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _tile(
+          "Entry zone",
+          "${money(tip.entryMin)} – ${money(tip.entryMax)}",
+          Inx.text,
+          tone: Inx.blue,
+          big: true,
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: _tile("Stop", money(tip.sl), Inx.red, tone: Inx.red),
+            ),
+            if (tip.ltp != null) ...[
+              const SizedBox(width: 8),
+              Expanded(
+                child: _tile("Now", money(tip.ltp), Inx.text),
+              ),
+            ],
+          ],
+        ),
+        if (tip.targets.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Row(
             children: [
-              Text(c.$1.toUpperCase(), style: const TextStyle(fontSize: 9.5, letterSpacing: 0.6, fontWeight: FontWeight.w800, color: Inx.muted)),
-              const SizedBox(height: 3),
-              Text(c.$2, style: mono(14, color: c.$3)),
+              for (var i = 0; i < tip.targets.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: _tile("Target ${i + 1}", money(tip.targets[i]), Inx.green, tone: Inx.green)),
+              ],
             ],
           ),
-        );
-      }).toList(),
+        ],
+      ],
+    );
+  }
+
+  Widget _tile(String label, String value, Color valueColor, {Color? tone, bool big = false}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      decoration: BoxDecoration(
+        color: tone == null ? Inx.surface2 : tone.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: tone == null ? Inx.line : tone.withValues(alpha: 0.28)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: const TextStyle(fontSize: 9.5, letterSpacing: 0.6, fontWeight: FontWeight.w800, color: Inx.muted),
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value, style: mono(big ? 19 : 15, color: valueColor, weight: FontWeight.w800), maxLines: 1),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -315,7 +354,7 @@ class GradientHeader extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF13253A), Color(0xFF0C1524)],
+          colors: [Color(0xFFFFFFFF), Color(0xFFE7F4ED)],
         ),
       ),
       child: child,
