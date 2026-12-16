@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -20,15 +22,23 @@ class _IdeaDetailScreenState extends State<IdeaDetailScreen> {
   bool _loading = true;
   String? _error;
   bool _busy = false;
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     _tip = widget.seed;
     _load();
+    _timer = Timer.periodic(const Duration(seconds: 40), (_) => _load(silent: true));
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool silent = false}) async {
     try {
       final tip = await Api.i.tip(widget.id);
       if (!mounted) return;
@@ -38,7 +48,7 @@ class _IdeaDetailScreenState extends State<IdeaDetailScreen> {
         _error = null;
       });
     } on ApiError catch (e) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _error = e.message;
         _loading = false;
@@ -53,7 +63,7 @@ class _IdeaDetailScreenState extends State<IdeaDetailScreen> {
     try {
       await Api.i.addAlert(instrumentId: tip.instrumentId, condition: tip.side == "BUY" ? "above" : "below", price: price);
       if (!mounted) return;
-      toast(context, "Alert saved: ${tip.symbol} ${tip.side == "BUY" ? "above" : "below"} ${money(price)} ($label).");
+      toast(context, "Alert saved: ${tip.symbol} ${tip.side == "BUY" ? "above" : "below"} ${money(price)} ($label). It fires once on the live price, then closes.");
     } on ApiError catch (e) {
       if (!mounted) return;
       toast(context, e.message);
@@ -237,7 +247,12 @@ class _IdeaDetailScreenState extends State<IdeaDetailScreen> {
                       children: [
                         Text(tip.trackingLabel, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Inx.muted)),
                         const SizedBox(height: 1),
-                        Text("Price source: ${tip.priceSource}. Fixture data, never shown as live.", style: const TextStyle(fontSize: 10.5, color: Inx.muted, height: 1.35)),
+                        Text(
+                          tip.priceSource != null && tip.priceSource!.contains("Yahoo")
+                              ? "Price source: ${tip.priceSource}. Live quote; refreshes while this screen is open."
+                              : "Price source: ${tip.priceSource}. Fallback price, not live.",
+                          style: const TextStyle(fontSize: 10.5, color: Inx.muted, height: 1.35),
+                        ),
                       ],
                     ),
                   ),
@@ -258,7 +273,7 @@ class _IdeaDetailScreenState extends State<IdeaDetailScreen> {
           _cardTitle(Icons.notifications_active_outlined, "Alerts on this contract"),
           const SizedBox(height: 4),
           Text(
-            "The phone checks for new items in the background. A price alert fires when the fixture price crosses your level.",
+            "Price alerts check the live market price. Each alert fires once, then closes after hitting your level. Turn it back on in Alerts to re-arm.",
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
