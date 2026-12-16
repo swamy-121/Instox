@@ -42,6 +42,11 @@ jobs:
         run: |
           rm -f pubspec.lock
           flutter create --platforms=android --org com.instox --project-name instox_app .
+          tr -d '\n\r ' < android_assets/instox-release.keystore.b64 | base64 -d > android/app/instox-release.keystore
+          for d in android_assets/res/mipmap-*; do
+            name="$(basename "$d")"
+            tr -d '\n\r ' < "$d/ic_launcher.png.b64" | base64 -d > "android/app/src/main/res/$name/ic_launcher.png"
+          done
           python3 - <<'PY'
           p = 'android/app/build.gradle.kts'
           s = open(p).read()
@@ -52,13 +57,40 @@ jobs:
           )
           dep = '    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")\n'
           if 'dependencies {' in s:
-              s = s.replace('dependencies {', 'dependencies {\n' + dep)
+              s = s.replace('dependencies {', 'dependencies {\n' + dep, 1)
           else:
               s += '\ndependencies {\n' + dep + '}\n'
+          signing = (
+              '    signingConfigs {\n'
+              '        create("release") {\n'
+              '            storeFile = file("instox-release.keystore")\n'
+              '            storePassword = System.getenv("INSTOX_STORE_PASSWORD") ?: "instox123456"\n'
+              '            keyAlias = System.getenv("INSTOX_KEY_ALIAS") ?: "instox"\n'
+              '            keyPassword = System.getenv("INSTOX_KEY_PASSWORD") ?: "instox123456"\n'
+              '        }\n'
+              '    }\n'
+          )
+          if 'signingConfigs {' not in s:
+              s = s.replace('    buildTypes {', signing + '    buildTypes {', 1)
+          s = s.replace(
+              'signingConfig = signingConfigs.getByName("debug")',
+              'signingConfig = signingConfigs.getByName("release")',
+          )
           open(p, 'w').write(s)
+
+          m = 'android/app/src/main/AndroidManifest.xml'
+          x = open(m).read()
+          if 'android.permission.INTERNET' not in x:
+              x = x.replace(
+                  '<application',
+                  '<uses-permission android:name="android.permission.INTERNET"/>\n    <application',
+                  1,
+              )
+          x = x.replace('android:label="instox_app"', 'android:label="INSTOX"')
+          open(m, 'w').write(x)
           PY
           flutter pub get
-          flutter build apk --release
+          flutter build apk --release --build-name=1.0.1 --build-number=2
 
       - name: Attach the APK to the apk-v1 release
         env:
