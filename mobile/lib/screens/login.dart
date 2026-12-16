@@ -103,7 +103,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   height: 38,
                   decoration: BoxDecoration(color: Inx.green, borderRadius: BorderRadius.circular(11)),
                   alignment: Alignment.center,
-                  child: const Text("I", style: TextStyle(color: Color(0xFF04150C), fontWeight: FontWeight.w900, fontSize: 20)),
+                  child: const Text("I", style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 20)),
                 ),
                 const SizedBox(width: 10),
                 const Text("INSTOX", style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 0.5)),
@@ -139,7 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 12),
                     FilledButton(
                       onPressed: _busy ? null : _request,
-                      child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF04150C))) : const Text("Send code"),
+                      child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text("Send code"),
                     ),
                   ] else ...[
                     Text("Code sent to +91 ${_mobile.text}", style: Theme.of(context).textTheme.bodySmall),
@@ -162,7 +162,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       onSubmitted: (_) => _verify(),
                     ),
                     const SizedBox(height: 12),
-                    FilledButton(onPressed: _busy ? null : _verify, child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF04150C))) : const Text("Verify and continue")),
+                    FilledButton(onPressed: _busy ? null : _verify, child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text("Verify and continue")),
                     TextButton(
                       onPressed: _busy
                           ? null

@@ -8,9 +8,10 @@ import '../widgets.dart';
 class HomeScreen extends StatefulWidget {
   final Me me;
   final int unread;
+  final VoidCallback onOpenPulse;
   final VoidCallback onOpenResearch;
   final void Function(Tip tip) onOpenTip;
-  const HomeScreen({super.key, required this.me, required this.unread, required this.onOpenResearch, required this.onOpenTip});
+  const HomeScreen({super.key, required this.me, required this.unread, required this.onOpenPulse, required this.onOpenResearch, required this.onOpenTip});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -149,7 +150,11 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            const SectionTitle("Pulse signals", hint: "Four rules on closed candles"),
+            SectionTitle(
+              "Pulse signals",
+              hint: "Four rules on closed candles",
+              trailing: TextButton(onPressed: widget.onOpenPulse, child: const Text("Open Pulse")),
+            ),
             if (signals.isEmpty)
               const EmptyState(icon: Icons.radar_rounded, title: "No signal right now", body: "The rules did not agree on any name in this session. Nothing is forced.")
             else
