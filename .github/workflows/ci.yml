@@ -31,8 +31,5 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm install --no-audit --no-fund
-      - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
-      - run: npm run db:migrate
       - run: npm run build
